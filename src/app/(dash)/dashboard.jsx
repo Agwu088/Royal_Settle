@@ -15,8 +15,11 @@ import Arrow from "@/assets/images/arrow.svg";
 import Transactions from '@/components/Transactions';
 import Profile from "@/assets/images/profile.svg";
 import WallAccess from '@/components/WallAccess';
+import ActiveLoanCard from '@/components/loan/ActiveLoanCard';
+import { useState } from 'react';
 
 const Dashboard = () => {
+    const [isLoan, setIsLoan] = useState(true);
     const router = useRouter();
     const { user } = useSelector((state) => state.auth);
     const dispatch = useDispatch();
@@ -113,7 +116,7 @@ const Dashboard = () => {
     const renderHeader = () => (
         <View className="px-[3%]">
             <View className="flex-row items-center justify-between mt-[3%] pb-[2%] border-b border-[#ECECEC]">
-                <Pressable onPress={() => router.push("pages/loan/Loan")} className="flex-row items-center justify-between gap-3">
+                <Pressable className="flex-row items-center justify-between gap-3">
                     <Profile width={50} height={50} />
                     <Text className="text-[20px] font-inter-medium text-[#000]">Hi, { }</Text>
                 </Pressable>
@@ -124,7 +127,7 @@ const Dashboard = () => {
                     <Bell width={30} height={30} />
                 </TouchableOpacity>
             </View>
-            <View className="flex-row justify-between items-center bg-[#240046] p-5 rounded-[20px]">
+            {/* <View className="flex-row justify-between items-center bg-[#240046] p-5 rounded-[20px]">
                 <View className="flex-row items-center gap-3">
                     <View className="bg-[#FFF] p-2 rounded-[50px]">
                         <MaterialCommunityIcons name="medal" size={24} color="#240046" />
@@ -137,16 +140,16 @@ const Dashboard = () => {
                 <TouchableOpacity onPress={() => router.push('/kycLevel')} className="flex-row justify-center items-center gap-3 bg-[#DFE2FF] px-[5%] h-10 rounded-[50px]">
                     <Text className="text-[12px] font-[500] font-inter text-[#240046]">Upgrade</Text>
                 </TouchableOpacity>
-            </View>
+            </View> */}
             <View className="mt-[3%]">
                 <WallAccess />
             </View>
-            <View className="mt-[5%] flex-row items-top">
+            <View className="mt-[3%] flex-row items-top">
                 <MaterialCommunityIcons name="currency-ngn" size={35} color="black" />
                 <Text className="text-[44px] font-familjen-semibold leading-tight text-[#000] mr-2">120,432.05</Text>
                 <Text className="bg-[#DCFCE7] text-[#016630] h-8 text-center w-[15%] rounded-[50] text-[12px] py-2 font-[500] font-inter text-[#000]">Active</Text>
             </View>
-            <View className="flex-row justify-between items-center mt-[7%]">
+            <View className="flex-row justify-between items-center mt-[3%]">
                 <View className="flex-row items-center bg-[#ffffff] gap-3 border border-[#ECECEC] w-[48%] p-[3%] rounded-[50px]">
                     <Add width={30} height={30} />
                     <Text className="text-[14px] font-poppins">Fund wallet</Text>
@@ -156,7 +159,7 @@ const Dashboard = () => {
                     <Text className="text-[14px] font-poppins">Withdraw</Text>
                 </View>
             </View>
-            <View className="mt-[7%]">
+            <View className="mt-[5%]">
                 <View className="flex-row justify-between items-center">
                     <View className="flex-row items-center gap-2">
                         <People width={25} height={25} />
@@ -275,29 +278,40 @@ const Dashboard = () => {
                             <People width={30} height={30} />
                             <Text className="text-[16px] font-familjen-semibold">Instant Loan(s)</Text>
                         </View>
-                        <View className="bg-[#FFF] border border-[#ECECEC] p-[3%] rounded-[50px]">
+                        <Pressable onPress={() => router.push("pages/loan/Loan")} className="bg-[#FFF] border border-[#ECECEC] p-[3%] rounded-[50px]">
                             <Arrow width={13} height={13} />
-                        </View>
+                        </Pressable>
                     </View>
 
                     {/* Loan Section */}
-                    <View className="bg-[white] border-2 border-[#ECECEC] rounded-[30px] p-4">
-                        <View className="flex-row items-center justify-between">
-                            <View className="flex-row items-center gap-3">
-                                <View className="w-12 h-12 bg-[#F4F4FB] rounded-full items-center justify-center border border-[#ECECEC]">
-                                    <Pie width={40} height={40} />
-                                </View>
-                                <View>
-                                    <Text className="text-[14px] text-[#000] font-familjen-semibold">Quick credit access</Text>
-                                    <Text className="text-[11px] text-[#666] font-inter-medium">Borrow up to N500,000 instantly.</Text>
+                    {isLoan ?
+                        (
+                            <View>
+                                <ActiveLoanCard />
+                            </View>
+                        )
+                        :
+                        (
+                            <View className="bg-[white] border-2 border-[#ECECEC] rounded-[30px] p-4">
+                                <View className="flex-row items-center justify-between">
+                                    <View className="flex-row items-center gap-3">
+                                        <View className="w-12 h-12 bg-[#F4F4FB] rounded-full items-center justify-center border border-[#ECECEC]">
+                                            <Pie width={40} height={40} />
+                                        </View>
+                                        <View>
+                                            <Text className="text-[14px] text-[#000] font-familjen-semibold">Quick credit access</Text>
+                                            <Text className="text-[11px] text-[#666] font-inter-medium">Borrow up to N500,000 instantly.</Text>
+                                        </View>
+                                    </View>
+                                    <TouchableOpacity className="bg-[#F2F3FF] px-4 py-3 rounded-[20px] flex-row items-center gap-1">
+                                        <Text className="text-[#1E125C] font-familjen-medium text-[12px]">Apply now</Text>
+                                        <Feather name="arrow-up-right" size={14} color="#240046" />
+                                    </TouchableOpacity>
                                 </View>
                             </View>
-                            <TouchableOpacity className="bg-[#F2F3FF] px-4 py-3 rounded-[20px] flex-row items-center gap-1">
-                                <Text className="text-[#1E125C] font-familjen-medium text-[12px]">Apply now</Text>
-                                <Feather name="arrow-up-right" size={14} color="#240046" />
-                            </TouchableOpacity>
-                        </View>
-                    </View>
+                        )
+
+                    }
                 </View>
             </View>
         </View>
