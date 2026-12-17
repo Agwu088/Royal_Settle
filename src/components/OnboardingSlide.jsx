@@ -108,7 +108,7 @@ export default function OnboardingSlider() {
                     <View style={{ width }} className="flex-1">
                         {/* Text Content */}
                         <View className="mt-4 px-6">
-                            <Text className="text-white text-[40px] font-medium leading-tight tracking-tight">
+                            <Text className="text-white text-[40px] font-familjen-semibold tracking-tight">
                                 {item.title}
                             </Text>
                             <Text className="text-white font-inter text-base mt-4 leading-6">
@@ -127,10 +127,10 @@ export default function OnboardingSlider() {
 
             {/* Static Footer */}
             <View className="px-6 mb-6 pt-4 absolute -bottom-5 w-full">
-                <Text className="text-white mb-3 text-base font-[600]">
+                <Text className="text-white mb-3 text-base font-inter-semibold">
                     Already have an account?{" "}
                     <Link href="/login">
-                        <Text className="text-[#fea01c] font-[600]">
+                        <Text className="text-[#fea01c] font-inter-semibold">
                             Log in
                         </Text>
                     </Link>
@@ -139,7 +139,7 @@ export default function OnboardingSlider() {
 
                 <Pressable className="bg-white py-4 rounded-full shadow-lg active:opacity-90">
                     <Link href="/(auth)">
-                        <Text className="text-center text-[#1a0b2e] font-bold text-lg">
+                        <Text className="text-center text-[#1a0b2e] font-familjen-bold text-[16px]">
                             Create an account
                         </Text>
                     </Link>

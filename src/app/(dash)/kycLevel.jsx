@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import Award from "@/assets/images/award.svg";
 
 const KYCLevel = () => {
     const router = useRouter();
@@ -55,9 +56,7 @@ const KYCLevel = () => {
                         <Text className="text-[11px] font-[500] font-inter text-[#A896D1] mb-1">Current Tier</Text>
                         <Text className="text-[16px] font-bold leading-tight text-white">Level 4 of 4</Text>
                     </View>
-                    <View className="absolute -right-4 -top-2 opacity-90">
-                        <MaterialCommunityIcons name="medal" size={100} color="#E8E2FA" />
-                    </View>
+                    <Award width={40} height={40} />
                 </View>
 
                 {/* Verification List */}
@@ -75,7 +74,7 @@ const KYCLevel = () => {
                                     size={24}
                                     color={
                                         item.status === 'verified' ? '#240046' :
-                                            item.status === 'in_progress' ? '#D4AF37' :
+                                            item.status === 'in_progress' ? '#FDB023' :
                                                 item.status === 'rejected' ? '#D32F2F' :
                                                     '#C4C4C4'
                                     }
@@ -89,7 +88,7 @@ const KYCLevel = () => {
                                     {item.title}
                                 </Text>
                                 <Text className={`text-[12px] font-poppins-medium mt-1 ${item.status === 'verified' ? 'text-gray-500' :
-                                    item.status === 'in_progress' ? 'text-[#D4AF37] italic' :
+                                    item.status === 'in_progress' ? 'text-[#FDB023] italic' :
                                         item.status === 'rejected' ? 'text-[#D32F2F]' :
                                             'text-[#E0E0E0]'
                                     }`}>

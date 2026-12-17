@@ -127,7 +127,7 @@ const Dashboard = () => {
                     <Bell width={30} height={30} />
                 </TouchableOpacity>
             </View>
-            {/* <View className="flex-row justify-between items-center bg-[#240046] p-5 rounded-[20px]">
+            <View className="flex-row justify-between items-center bg-[#240046] p-5 rounded-[20px]">
                 <View className="flex-row items-center gap-3">
                     <View className="bg-[#FFF] p-2 rounded-[50px]">
                         <MaterialCommunityIcons name="medal" size={24} color="#240046" />
@@ -140,7 +140,7 @@ const Dashboard = () => {
                 <TouchableOpacity onPress={() => router.push('/kycLevel')} className="flex-row justify-center items-center gap-3 bg-[#DFE2FF] px-[5%] h-10 rounded-[50px]">
                     <Text className="text-[12px] font-[500] font-inter text-[#240046]">Upgrade</Text>
                 </TouchableOpacity>
-            </View> */}
+            </View>
             <View className="mt-[3%]">
                 <WallAccess />
             </View>
