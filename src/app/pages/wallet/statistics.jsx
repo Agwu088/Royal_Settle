@@ -3,43 +3,157 @@ import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Entypo, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import Svg, { Circle, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg';
+import Medal from "@/assets/images/medal.svg";
 
-// Helper component for drawing precise CSS pie chart slices in React Native
-const PieSlice = ({ color, startAngle, sweepAngle, size = 210 }) => {
-    // If sweep > 180, we need two halves, but our slices are 65% (234deg), 20% (72deg), 15% (54deg)
-    // We will just use the base circle for the 65% large slice so we only need to draw the <180 ones
+const PIE_DATA = [
+    { label: 'Others', percentage: 15, color: '#755F90' },
+    { label: 'Electricity', percentage: 20, color: '#4A1886' },
+    { label: 'Daily essentials', percentage: 65, color: '#20063C' },
+];
+
+const polarToCartesian = (cx, cy, radius, angleInDegrees) => {
+    const angleInRadians = (angleInDegrees * Math.PI) / 180;
+    return {
+        x: cx + radius * Math.sin(angleInRadians),
+        y: cy - radius * Math.cos(angleInRadians),
+    };
+};
+
+/**
+ * Builds an SVG path for a pie sector with tangent-continuous rounded outer corners.
+ */
+const createRoundedPieSlicePath = (cx, cy, radius, startAngle, endAngle, cornerRadius = 8) => {
+    const sweep = endAngle - startAngle;
+    const clampedCorner = Math.min(cornerRadius, radius * 0.45);
+    const dAngleRad = Math.asin(clampedCorner / (radius - clampedCorner));
+    const dAngleDeg = (dAngleRad * 180) / Math.PI;
+
+    if (2 * dAngleDeg >= sweep) {
+        const start = polarToCartesian(cx, cy, radius, startAngle);
+        const end = polarToCartesian(cx, cy, radius, endAngle);
+        const largeArc = sweep > 180 ? 1 : 0;
+        return `M ${cx} ${cy} L ${start.x} ${start.y} A ${radius} ${radius} 0 ${largeArc} 1 ${end.x} ${end.y} Z`;
+    }
+
+    const rTan = Math.sqrt((radius - clampedCorner) ** 2 - clampedCorner ** 2);
+    const theta1 = startAngle + dAngleDeg;
+    const theta2 = endAngle - dAngleDeg;
+
+    const pTan1 = polarToCartesian(cx, cy, rTan, startAngle);
+    const pArc1 = polarToCartesian(cx, cy, radius, theta1);
+    const pArc2 = polarToCartesian(cx, cy, radius, theta2);
+    const pTan2 = polarToCartesian(cx, cy, rTan, endAngle);
+    const largeArc = theta2 - theta1 > 180 ? 1 : 0;
+
+    return [
+        `M ${cx} ${cy}`,
+        `L ${pTan1.x} ${pTan1.y}`,
+        `A ${clampedCorner} ${clampedCorner} 0 0 1 ${pArc1.x} ${pArc1.y}`,
+        `A ${radius} ${radius} 0 ${largeArc} 1 ${pArc2.x} ${pArc2.y}`,
+        `A ${clampedCorner} ${clampedCorner} 0 0 1 ${pTan2.x} ${pTan2.y}`,
+        'Z',
+    ].join(' ');
+};
+
+const PieChart = ({ data = PIE_DATA, size = 206, startOffset = 24, padAngle = 0.4, cornerRadius = 7.5 }) => {
+    const shadowPad = 22;
+    const svgSize = size + shadowPad * 2;
+    const cx = svgSize / 2;
+    const cy = svgSize / 2 - 2;
+    const radius = size / 2;
+
+    let cursor = startOffset;
+    const slices = data.map((item) => {
+        const sweep = (item.percentage / 100) * 360;
+        const startAngle = cursor + padAngle / 2;
+        const endAngle = cursor + sweep - padAngle / 2;
+        cursor += sweep;
+        return {
+            ...item,
+            path: createRoundedPieSlicePath(cx, cy, radius, startAngle, endAngle, cornerRadius),
+        };
+    });
+
     return (
-        <View
-            style={{
-                position: 'absolute',
-                width: size,
-                height: size,
-                borderRadius: size / 2,
-                transform: [{ rotate: `${startAngle}deg` }],
-            }}
-        >
-            <View
-                style={{
-                    width: size,
-                    height: size / 2,
-                    overflow: 'hidden',
-                    position: 'absolute',
-                    top: 0,
-                }}
-            >
-                <View
-                    style={{
-                        width: size,
-                        height: size,
-                        borderRadius: size / 2,
-                        backgroundColor: color,
-                        transform: [{ rotate: `${sweepAngle}deg` }],
-                        transformOrigin: '50% 50%',
-                        top: 0,
-                        // React native hack to pivot at the exact center bottom of the half-circle container
-                        marginTop: 0,
-                    }}
+        <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+            <Svg width={svgSize} height={svgSize} viewBox={`0 0 ${svgSize} ${svgSize}`}>
+                <Defs>
+                    <RadialGradient id="pieDropShadow" cx="50%" cy="50%" r="50%">
+                        <Stop offset="0%" stopColor="#000000" stopOpacity="0.24" />
+                        <Stop offset="72%" stopColor="#000000" stopOpacity="0.16" />
+                        <Stop offset="88%" stopColor="#000000" stopOpacity="0.05" />
+                        <Stop offset="100%" stopColor="#000000" stopOpacity="0" />
+                    </RadialGradient>
+                </Defs>
+
+                <Circle cx={cx - 1} cy={cy + 6} r={radius + 11} fill="url(#pieDropShadow)" />
+
+                <G transform="translate(-1, 4)" opacity={0.07}>
+                    {slices.map((slice) => (
+                        <Path key={`${slice.label}-shadow-lg`} d={slice.path} fill="#000000" />
+                    ))}
+                </G>
+
+                <G transform="translate(-1, 2)" opacity={0.12}>
+                    {slices.map((slice) => (
+                        <Path key={`${slice.label}-shadow-sm`} d={slice.path} fill="#000000" />
+                    ))}
+                </G>
+
+                {slices.map((slice) => (
+                    <Path key={slice.label} d={slice.path} fill={slice.color} />
+                ))}
+            </Svg>
+        </View>
+    );
+};
+
+const CircularProgress = ({
+    percentage = 85,
+    size = 58,
+    strokeWidth = 9,
+    trackColor = '#FFFFFF',
+    trackOpacity = 0.18,
+    progressColor = '#FFFFFF',
+}) => {
+    const clamped = Math.max(0, Math.min(100, percentage));
+    const radius = (size - strokeWidth) / 2;
+    const circumference = 2 * Math.PI * radius;
+    const strokeDashoffset = circumference * (1 - clamped / 100);
+    const center = size / 2;
+
+    return (
+        <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+            <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+                <Circle
+                    cx={center}
+                    cy={center}
+                    r={radius}
+                    stroke={trackColor}
+                    strokeOpacity={trackOpacity}
+                    strokeWidth={strokeWidth}
+                    fill="none"
                 />
+                {clamped > 0 && (
+                    <Circle
+                        cx={center}
+                        cy={center}
+                        r={radius}
+                        stroke={progressColor}
+                        strokeWidth={strokeWidth}
+                        strokeDasharray={circumference}
+                        strokeDashoffset={strokeDashoffset}
+                        strokeLinecap="round"
+                        fill="none"
+                        rotation={-82}
+                        originX={center}
+                        originY={center}
+                    />
+                )}
+            </Svg>
+            <View className="absolute inset-0 items-center justify-center">
+                <Text className="text-white text-[12px] font-inter-medium">{clamped}%</Text>
             </View>
         </View>
     );
@@ -76,51 +190,32 @@ const Statistics = () => {
                         </View>
 
                         <View className="flex-row items-start justify-center">
-                            <Text className="text-[20px] font-bold text-[#141414] mt-2 mr-1">₦</Text>
-                            <Text className="text-[44px] font-semibold font-inter text-[#141414] tracking-tight">920,832.45</Text>
+                            <Text className="text-[20px] font-familjen-semibold text-[#141414] mt-2 mr-1">₦</Text>
+                            <Text className="text-[44px] font-familjen-semibold text-[#141414]">920,832.<Text className="text-[30px]">45</Text></Text>
                             <View className="bg-[#DCFCE7] px-2 py-1 rounded-md ml-2 mt-4">
-                                <Text className="text-[10px] text-[#00C853] font-bold">Active</Text>
+                                <Text className="text-[10px] text-[#016630] font-bold">Active</Text>
                             </View>
                         </View>
                     </View>
 
                     {/* Custom Pie Chart Area */}
-                    <View className="items-center justify-center my-6 relative h-[250px] w-full">
-
-                        <View className="relative w-[210px] h-[210px] items-center justify-center">
-                            {/* Base drop shadow */}
-                            <View className="absolute w-[180px] h-[180px] bg-black/20 shadow-2xl rounded-full top-[20px]" style={{ shadowColor: '#000', shadowOffset: { width: 0, height: 15 }, shadowOpacity: 0.3, shadowRadius: 20 }} />
-
-                            {/* The Pie Chart Container */}
-                            <View className="w-[210px] h-[210px] rounded-full relative">
-                                {/* Base Background (Used for the 65% Slice) */}
-                                {/* 65% Slice (Darkest Purple/Black) */}
-                                <PieSlice color="#8d73cbff" startAngle={-110} sweepAngle={0} />
-
-                                {/* 15% Slice (Light Purple/Grey) */}
-                                {/* Sweeps 54 degrees (15% of 360). Start angle offset to match image */}
-                                <PieSlice color="#675787" startAngle={16} sweepAngle={0} />
-
-                                {/* 20% Slice (Medium Purple) */}
-                                {/* Sweeps 72 degrees (20% of 360). Starts right after the 15% slice (16 + 54 = 70) */}
-                                <PieSlice color="#45118A" startAngle={70} sweepAngle={0} />
-                            </View>
-                        </View>
+                    <View className="items-center justify-center my-6 relative h-[250px] w-[90%] mx-auto">
+                        <PieChart />
 
                         {/* Labels positioned precisely around the chart */}
-                        <View className="absolute left-[3%] top-[60%]">
-                            <Text className="text-[24px] font-[500] text-[#141414] leading-tight">65%</Text>
-                            <Text className="text-[14px] text-gray-500 w-[80px]">Daily essentials</Text>
+                        <View className="absolute left-[4%] top-[60%]">
+                            <Text className="text-[24px] font-familjen text-[#141414]">65%</Text>
+                            <Text className="text-[14px] font-inter text-[#636A67] w-[80px]">Daily essentials</Text>
                         </View>
 
-                        <View className="absolute right-[0%] bottom-[10%] items-start">
-                            <Text className="text-[24px] font-[500] text-[#141414] leading-tight">20%</Text>
-                            <Text className="text-[14px] text-gray-500">Electricity</Text>
+                        <View className="absolute right-[4%] bottom-[10%] items-start">
+                            <Text className="text-[24px] font-familjen text-[#141414]">20%</Text>
+                            <Text className="text-[14px] font-inter text-[#636A67]">Electricity</Text>
                         </View>
 
                         <View className="absolute right-[6%] top-[5%] items-start">
-                            <Text className="text-[24px] font-[500] text-[#141414] leading-tight">15%</Text>
-                            <Text className="text-[14px] text-gray-500">Others</Text>
+                            <Text className="text-[24px] font-familjen text-[#141414]">15%</Text>
+                            <Text className="text-[14px] font-inter text-[#636A67]">Others</Text>
                         </View>
                     </View>
 
@@ -129,13 +224,12 @@ const Statistics = () => {
                         <View className="w-10 h-10 items-center justify-center mr-3">
                             {/* Award badge using vector icons stacked */}
                             <View className="items-center justify-center relative">
-                                <MaterialCommunityIcons name="ribbon" size={24} color="#3D1273" className="absolute top-3" />
-                                <MaterialCommunityIcons name="star-circle" size={24} color="#3D1273" className="z-10 bg-white rounded-full" />
+                                <Medal width={30} height={30} />
                             </View>
                         </View>
                         <View className="flex-1 text-wrap pr-2">
-                            <Text className="text-[16px] font-[600] text-[#141414] mb-1">Congratulations!</Text>
-                            <Text className="text-[11px] text-[#636A67] leading-tight">You managed to save 1.2% on your expenses from last month</Text>
+                            <Text className="text-[16px] font-familjen-semibold text-[#141414] mb-1">Congratulations!</Text>
+                            <Text className="text-[11px] text-[#636A67] font-inter-medium">You managed to save 1.2% on your expenses from last month</Text>
                         </View>
                     </View>
 
@@ -144,18 +238,18 @@ const Statistics = () => {
                         {/* Total Income */}
                         <View className="w-[48%] bg-white rounded-3xl p-5 mb-4 border border-gray-100 h-[140px] justify-between">
                             <View className="flex-row justify-between items-start">
-                                <Text className="text-[14px] font-[600] text-[#141414] w-[60%] leading-tight">Total{'\n'}Income</Text>
+                                <Text className="text-[14px] font-familjen-semibold text-[#141414] w-[60%]">Total{'\n'}Income</Text>
                                 <View className="w-8 h-8 rounded-full border border-gray-200 items-center justify-center bg-transparent">
                                     <Feather name="arrow-up-right" size={16} color="#141414" />
                                 </View>
                             </View>
                             <View className="flex-row justify-between items-end w-full">
                                 <View className="flex-row items-start">
-                                    <Text className="text-[12px] font-[500] text-[#141414] mt-1 mr-0.5">₦</Text>
-                                    <Text className="text-[24px] font-[500] text-[#141414]">41,321</Text>
+                                    <Text className="text-[12px] font-familjen-medium text-[#141414] mt-1 mr-0.5">₦</Text>
+                                    <Text className="text-[24px] font-familjen-medium text-[#141414]">41,321</Text>
                                 </View>
                                 <View className="bg-[#00C853] px-2 py-1 rounded-full">
-                                    <Text className="text-white text-[10px] font-[500]">+2%</Text>
+                                    <Text className="text-white text-[10px] font-inter">+2%</Text>
                                 </View>
                             </View>
                         </View>
@@ -163,35 +257,31 @@ const Statistics = () => {
                         {/* Total Expense */}
                         <View className="w-[48%] bg-white rounded-3xl p-5 mb-4 border border-gray-100 h-[140px] justify-between">
                             <View className="flex-row justify-between items-start">
-                                <Text className="text-[14px] font-[600] text-[#141414] w-[60%] leading-tight">Total{'\n'}Expense</Text>
+                                <Text className="text-[14px] font-familjen-semibold text-[#141414] w-[60%]">Total{'\n'}Expense</Text>
                                 <View className="w-8 h-8 rounded-full border border-gray-200 items-center justify-center bg-transparent">
                                     <Feather name="arrow-up-right" size={16} color="#141414" />
                                 </View>
                             </View>
                             <View className="flex-row justify-between items-end w-full">
                                 <View className="flex-row items-start">
-                                    <Text className="text-[12px] font-[500] text-[#141414] mt-1 mr-0.5">₦</Text>
-                                    <Text className="text-[24px] font-[500] text-[#141414]">43,111</Text>
+                                    <Text className="text-[12px] font-familjen-medium text-[#141414] mt-1 mr-0.5">₦</Text>
+                                    <Text className="text-[24px] font-familjen-medium text-[#141414]">43,111</Text>
                                 </View>
                                 <View className="bg-[#FF3B30] px-2 py-1 rounded-full">
-                                    <Text className="text-white text-[10px] font-[500]">-1.5%</Text>
+                                    <Text className="text-white text-[10px] font-inter">-1.5%</Text>
                                 </View>
                             </View>
                         </View>
 
                         {/* Thrift plan Status */}
                         <View className="w-[48%] bg-[#1A0B2E] rounded-3xl p-4 mb-4 h-[140px] justify-between">
-                            <Text className="text-[14px] font-semibold text-white">Thrift plan Status</Text>
-                            <View className="flex-row items-center w-full justify-between mt-2">
+                            <Text className="text-[14px] font-familjen-semibold text-white">Thrift plan Status</Text>
+                            <View className="flex-row items-center w-full justify-between">
                                 {/* Circular Progress */}
-                                <View className="relative w-[56px] h-[56px] items-center justify-center rounded-full border-[9px] border-[#3D1273]">
-                                    {/* Using border trick to simulate progress bar because native SVG requires a rebuild */}
-                                    <View className="absolute w-[56px] h-[56px] rounded-full border-[9px] border-white border-b-transparent border-l-transparent -rotate-45" />
-                                    <Text className="text-white text-[11px] font-[500] font-inter">85%</Text>
-                                </View>
+                                <CircularProgress percentage={85} />
                                 <View className="flex-1 ml-3">
-                                    <Text className="text-[12px] text-white font-[500] font-inter mb-2">Great!</Text>
-                                    <Text className="text-[11px] text-[#FFF] mt-0.5 font-inter">Your Thrift is on track</Text>
+                                    <Text className="text-[12px] text-white font-inter-medium mb-2">Great!</Text>
+                                    <Text className="text-[11px] text-[#FFF] mt-0.5 font-inter-medium">Your Thrift is on track</Text>
                                 </View>
                             </View>
                         </View>
